@@ -1,39 +1,37 @@
 const express = require('express');
-const router = express.Router();
-const { protect, authorize } = require('../middleware/auth');
-const { uploadVideoDraft, getVideoDetails } = require('../controllers/videos');
-const multer = require('multer');
-const path = require('path');
-const { updateVideoStatus} = require('../controllers/videos'); // Add updateVideoStatus
+// CRITICAL: We need mergeParams: true to access :projectId from the parent router
+const projectVideoRouter = express.Router({ mergeParams: true }); 
+const videoRouter = express.Router();
 
-// Multer setup for file uploads
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/');
-    },
-    filename: (req, file, cb) => {
-        cb(null, `${Date.now()}-${file.originalname}`);
-    }
-});
+const {
+    getVideosForProject,
+    getVideoById,
+    uploadVideo,
+    deleteVideo,
+    updateVideo // Make sure this is imported
+} = require('../controllers/videos');
 
-const upload = multer({ storage: storage });
+// Import middleware
+const { protect } = require('../middleware/auth');
+const upload = require('../middleware/upload'); // The file upload handler
 
-router.use(protect);
+// --- Nested Routes (under /api/projects/:projectId/videos) ---
+projectVideoRouter.use(protect);
 
-// @desc    Upload a new video draft
-// @route   POST /api/videos/upload/:projectId
-// @access  Private (editor only)
-router.post('/upload/:projectId', upload.single('video'), uploadVideoDraft);
+projectVideoRouter.route('/')
+    .get(getVideosForProject)
+    .post(upload.single('video'), uploadVideo); // Use upload middleware for a single file named 'video'
 
-// @desc    Get video details
-// @route   GET /api/videos/:videoId
-// @access  Private (editor, reviewer, admin)
-router.get('/:videoId', getVideoDetails);
+// --- Top-Level Routes (under /api/videos) ---
+videoRouter.use(protect);
 
-// @desc    update video status (approve, reject, etc)
-// @route   PUT /api/videos/status/:videoId
-// @access  Private (Creator-only)
+videoRouter.route('/:id')
+    .get(getVideoById)
+    .put(updateVideo)    // Added the PUT route for updating
+    .delete(deleteVideo);
 
-router.put('/status/:videoId', authorize('creator'), updateVideoStatus); // added the authorize middleware
-
-module.exports = router;
+// Export both routers in an object
+module.exports = { 
+    projectVideoRouter, 
+    videoRouter 
+};

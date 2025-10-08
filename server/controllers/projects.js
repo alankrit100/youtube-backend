@@ -1,120 +1,100 @@
 const Project = require('../models/Project');
-const User = require('../models/User');
 
-
-// @desc      Create a new project
-// @route     POST /api/projects
-// @access    Private(creator only)
-
-exports.createProject = async (req, res) => {
+// @desc    Get all projects for the logged-in user
+// @route   GET /api/projects
+// @access  Private
+const getProjects = async (req, res, next) => {
     try {
-        const { title, description } = req.body;
-
-        const creatorId = req.user.id;
-        const creatorRole = req.user.role;
-
-        //Ensure only creators can create projects
-        if (creatorRole !== 'creator') {
-            return res.status(403).json({ error: 'Only creators can create projects' });
-        }
-
-        const project = await Project.create({
-            title, 
-            description,
-            creator: creatorId,
-            editors: []
-        });
-        res.status(201).json({
-            success: true,
-            message: 'Project created successfully',
-            data: project
-        });
-
+        const projects = await Project.find({ user: req.user.id });
+        res.status(200).json({ success: true, count: projects.length, data: projects });
     } catch (err) {
-        console.error(err.message);
-        res.status(500).json({ error: 'Server Error' });
+        next(err);
     }
 };
 
-exports.getProjectBYId = async (req, res) => {
+// @desc    Get a single project
+// @route   GET /api/projects/:id
+// @access  Private
+const getProjectById = async (req, res, next) => {
     try {
-        const projectId = req.params.id;
-    }
-    catch (err) {
-        console.error(err.message);
-        res.status(500).json({ error: 'Server Error' });
-    }
-// @desc      Get all projects for a user
-// @route     GET /api/projects
-// @access    Private
-exports.getProjects = async (req, res) => {
-    try {
-        const userId = req.user.id;
-        const userRole = req.user.role;
+        const project = await Project.findById(req.params.id);
 
-        let projects;
-
-        if (userRole === 'creator') {
-            // Creators see projects they created
-            projects = await Project.find({ creator: userId }).populate('editors', 'name email');
-        } else if (userRole === 'editor') {
-            // Editors see projects they are assigned to
-            projects = await Project.find({ editors: userId }).populate('creator', 'name email');
-        } else {
-            return res.status(403).json({ error: 'Invalid user role' });
+        if (!project) {
+            return res.status(404).json({ success: false, error: 'Project not found' });
         }
-
-        res.status(200).json({ 
-            success: true,
-            count: projects.length,
-            data: projects
-        });
-
+        if (project.user.toString() !== req.user.id) {
+            return res.status(401).json({ success: false, error: 'Not authorized' });
+        }
+        res.status(200).json({ success: true, data: project });
     } catch (err) {
-        console.error(err.message);
-        res.status(500).json({ error: 'Server Error' });
+        next(err);
     }
 };
 
-// @desc    Add an editor to a project
-// @route   PUT /api/projects/:projectId/add-editor
-// @access  Private (Creator-only)
-exports.addEditorToProject = async (req, res) => {
+// @desc    Create a new project
+// @route   POST /api/projects
+// @access  Private
+const createProject = async (req, res, next) => {
     try {
-        const { editorEmail } = req.body;
-        const projectId = req.params.projectId;
-
-        // Ensure the logged-in user is the creator of this project
-        const project = await Project.findById(projectId);
-        if (!project || project.creator.toString() !== req.user.id) {
-            return res.status(403).json({ error: 'Not authorized to modify this project' });
-        }
-
-        // Find the editor by email
-        const editor = await User.findOne({ email: editorEmail, role: 'editor' });
-        if (!editor) {
-            return res.status(404).json({ error: 'Editor not found with that email' });
-        }
-
-        // Check if editor is already on the project
-        if (project.editors.includes(editor._id)) {
-            return res.status(400).json({ error: 'Editor is already on this project' });
-        }
-
-        project.editors.push(editor._id);
-        await project.save();
-
-        res.status(200).json({
-            success: true,
-            message: 'Editor added to project successfully',
-            data: project
-        });
-
+        req.body.user = req.user.id;
+        const project = await Project.create(req.body);
+        res.status(201).json({ success: true, data: project });
     } catch (err) {
-        console.error(err.message);
-        res.status(500).json({ error: 'Server error' });
+        next(err);
     }
 };
 
-}
+// @desc    Update a project
+// @route   PUT /api/projects/:id
+// @access  Private
+const updateProject = async (req, res, next) => {
+    try {
+        let project = await Project.findById(req.params.id);
 
+        if (!project) {
+            return res.status(404).json({ success: false, error: 'Project not found' });
+        }
+        if (project.user.toString() !== req.user.id) {
+            return res.status(401).json({ success: false, error: 'Not authorized' });
+        }
+
+        project = await Project.findByIdAndUpdate(req.params.id, req.body, {
+            new: true,
+            runValidators: true
+        });
+
+        res.status(200).json({ success: true, data: project });
+    } catch (err) {
+        next(err);
+    }
+};
+
+// @desc    Delete a project
+// @route   DELETE /api/projects/:id
+// @access  Private
+const deleteProject = async (req, res, next) => {
+    try {
+        const project = await Project.findById(req.params.id);
+
+        if (!project) {
+            return res.status(404).json({ success: false, error: 'Project not found' });
+        }
+        if (project.user.toString() !== req.user.id) {
+            return res.status(401).json({ success: false, error: 'Not authorized' });
+        }
+
+        await project.deleteOne();
+        res.status(200).json({ success: true, data: {} });
+    } catch (err) {
+        next(err);
+    }
+};
+
+
+module.exports = {
+    getProjects,
+    getProjectById,
+    createProject,
+    updateProject,
+    deleteProject
+};

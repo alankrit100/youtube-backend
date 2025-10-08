@@ -1,22 +1,15 @@
 const express = require('express');
 const router = express.Router();
-const { protect } = require('../middleware/auth');
-const User = require('../models/User');
-// @desc      Get all users
-// @route     GET /api/users/me
-// @access    Private
 
-router.get('/me', protect, async (req, res) => {
-    try {
-        const user = await User.findById(req.user.id).select('-password');
-        if (!user) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-        res.status(200).json({ success: true, user});
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).json({error: 'Server Error'});
-    }   
-});
+//Import controller functions
+const { getMe, updateMe} = require('../controllers/users');
+const { protect} = require('../middleware/auth');
+
+//All routes in this file will be protected
+router.use(protect);
+
+// chain methods for the '/me' route
+router.route('/me').get(getMe).put(updateMe);
+
 
 module.exports = router;

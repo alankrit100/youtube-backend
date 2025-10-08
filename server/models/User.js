@@ -3,6 +3,16 @@ const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema(
   {
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true // allows multiple nulls
+    },
+    githubId: {
+      type: String, 
+      unique: true,
+      sparse: true
+    },
     name: {
       type: String,
       required: [true, 'Please add a name'],
@@ -11,6 +21,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Please add an email'],
       unique: true,
+      sparse: true,
       match: [
             /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
         'Please add a valid email',
@@ -43,7 +54,14 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true, 
+    toJSON: {
+      transform(doc, ret) {
+      delete ret.password;
+      delete ret.__v;
+    }
+   }
+  }
 );
 
 // === SECURITY HOOKS ===

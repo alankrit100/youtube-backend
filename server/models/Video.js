@@ -1,45 +1,46 @@
-const { ServerDescription } = require('mongodb');
-const mongoose = require('mongoose');  
+const mongoose = require('mongoose');
 
-const videoSchema = new mongoose.Schema({
+const VideoSchema = new mongoose.Schema({
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
+    },
+    project: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Project',
+        required: true
+    },
     title: {
         type: String,
-        required: [true, 'please add a video title']
+        required: [true, 'Please add a title'],
+        trim: true
     },
     description: {
-        type: String,
-        maxlength: [1000, 'description can not be more than 1000 characters']
+        type: String
     },
-    fileUrl: {
+    videoUrl: {
         type: String,
-        required: [true, 'please add a file url']
+        required: [true, 'Video path is required']
     },
     thumbnailUrl: {
         type: String
     },
-    status: {
-        type: String,
-        enum: ['draft', 'pending_review', 'approved', 'rejected', 'published'],
-        default: 'draft'
-    },
-    projectId: {
-        type: mongoose.Schema.ObjectId,
-        ref: 'Project',
-        required: true
-    },
-    editor: {
-        type: mongoose.Schema.ObjectId,
-        ref: 'User',
-        required: true
-    },
     youtubeVideoId: {
         type: String
     },
-    deletedAt: { 
-        type: Date, 
-        default: null 
+    status: {
+        type: String,
+        enum: ['pending', 'uploading', 'processing', 'uploaded', 'failed'],
+        default: 'pending'
     }
-}, { timestamps: true });
+}, {
+    timestamps: true,
+    toJSON: {
+        transform(doc, ret) {
+            delete ret.__v;
+        }
+    }
+});
 
-module.exports = mongoose.model('Video', videoSchema); 
-
+module.exports = mongoose.model('Video', VideoSchema);

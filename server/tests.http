@@ -1,0 +1,217 @@
+### =================================
+### Variables
+### =================================
+@host=http://localhost:5000
+@creatorEmail =alankrit-creator-final@test.com
+@creatorPassword=creatorpassword
+@editorEmail=alankrit-editor-final@test.com
+@editorPassword=editorpassword
+
+# These will be set automatically by the REST Client extension
+@creatorToken=
+@editorToken=
+@projectId=
+@videoId=
+
+################################################################################
+# 1. AUTHENTICATION & USER SETUP (JSON Requests)
+################################################################################
+
+### Register a NEW Creator
+# @name registerCreator
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Alankrit Creator",
+  "email": "{{creatorEmail}}",
+  "password": "{{creatorPassword}}",
+  "role": "creator"
+}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Register a NEW Editor
+# @name registerEditor
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Alankrit Editor",
+  "email": "{{editorEmail}}",
+  "password": "{{editorPassword}}",
+  "role": "editor"
+}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Log In as Creator to Get Token
+# @name loginCreator
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{creatorEmail}}",
+  "password": "{{creatorPassword}}"
+}
+
+@creatorToken = {{loginCreator.response.body.token}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Log In as Editor to Get Token
+# @name loginEditor
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{editorEmail}}",
+  "password": "{{editorPassword}}"
+}
+
+@editorToken = {{loginEditor.response.body.token}}
+
+################################################################################
+# 2. USER PROFILE (JSON Requests)
+################################################################################
+
+### Get Creator's Profile
+GET {{host}}/api/users/me
+Authorization: Bearer {{creatorToken}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Update Creator's Profile
+PUT {{host}}/api/users/me
+Content-Type: application/json
+Authorization: Bearer {{creatorToken}}
+
+{
+  "name": "Alankrit S. Creator"
+}
+
+################################################################################
+# 3. PROJECTS (JSON Requests)
+################################################################################
+
+### Create a Project (as Creator)
+# @name createProject
+POST {{host}}/api/projects
+Content-Type: application/json
+Authorization: Bearer {{creatorToken}}
+
+{
+  "title": "My Awesome YouTube Series",
+  "description": "This is the final test project."
+}
+
+@projectId = {{createProject.response.body.data._id}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Get All Projects (for Creator)
+GET {{host}}/api/projects
+Authorization: Bearer {{creatorToken}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Get a Single Project by ID (as Creator)
+GET {{host}}/api/projects/{{projectId}}
+Authorization: Bearer {{creatorToken}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Update a Project (as Creator)
+PUT {{host}}/api/projects/{{projectId}}
+Content-Type: application/json
+Authorization: Bearer {{creatorToken}}
+
+{
+    "description": "An updated and much better description."
+}
+
+################################################################################
+# 4. VIDEOS & PERMISSIONS (Multipart & JSON Requests)
+################################################################################
+
+### Upload a Video to a Project (as Creator - SUCCESS)
+# @name uploadVideo
+# THIS IS A MULTIPART/FORM-DATA REQUEST.
+# Notice there is NO "Content-Type" header.
+POST {{host}}/api/projects/{{projectId}}/videos
+Authorization: Bearer {{creatorToken}}
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="title"
+
+My First Video Upload
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="video"; filename="test-video.mp4"
+Content-Type: video/mp4
+
+< ./test-video.mp4
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+@videoId = {{uploadVideo.response.body.data._id}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Get All Videos for a Project
+GET {{host}}/api/projects/{{projectId}}/videos
+Authorization: Bearer {{creatorToken}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Get a Single Video by ID
+GET {{host}}/api/videos/{{videoId}}
+Authorization: Bearer {{creatorToken}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Update Video Details (as Creator)
+# This is how you would "approve" a video. THIS IS A JSON REQUEST.
+PUT {{host}}/api/videos/{{videoId}}
+Content-Type: application/json
+Authorization: Bearer {{creatorToken}}
+
+{
+  "status": "approved",
+  "title": "My First Video (Approved & Renamed)"
+}
+
+################################################################################
+# 5. DELETION
+################################################################################
+
+### Delete a Video (as Creator)
+DELETE {{host}}/api/videos/{{videoId}}
+Authorization: Bearer {{creatorToken}}
+
+###
+# SEPARATOR - DO NOT REMOVE
+###
+
+### Delete a Project (as Creator)
+DELETE {{host}}/api/projects/{{projectId}}
+Authorization: Bearer {{creatorToken}}

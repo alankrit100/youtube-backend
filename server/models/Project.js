@@ -1,33 +1,32 @@
 const mongoose = require('mongoose');
 
 const ProjectSchema = new mongoose.Schema({
-    title: {
-        type: String,
-        required: [true, 'Please add a title'],
-        trim: true,
-        maxlength: [100, 'Title cannot be more than 100 characters']
-    },
-    description: {
-        type: String,
-        maxlength: [500, 'Description cannot be for more than 500 characters']
-    },
-    creator: {
-        type: mongoose.Schema.ObjectId,
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true
     },
-    editors: [{
-        type: mongoose.Schema.ObjectId,
-        ref: 'User'
-    }],
+    title: {
+        type: String,
+        required: [true, 'Please add a title'],
+        trim: true
+    },
+    description: {
+        type: String,
+        required: false
+    },
+    tags: [String],
     videos: [{
-        type: mongoose.Schema.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Video'
-    }],
-},
-{
-    timestamps: true
-}
-);
+    }]
+}, {
+    timestamps: true,
+    toJSON: {
+        transform(doc, ret) {
+            delete ret.__v;
+        }
+    }
+});
 
 module.exports = mongoose.model('Project', ProjectSchema);
